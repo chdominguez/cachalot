@@ -26,7 +26,7 @@ final class ReplyPlayer {
     var log: (String) -> Void = { print($0) }
 
     private static let prefetch = 3
-    private static let lookahead = 2 // buffers scheduled on the engine at once
+    private static let lookahead = 3 // server chunks scheduled on the engine at once
 
     init(audio: AudioIO) {
         self.audio = audio
@@ -56,20 +56,43 @@ final class ReplyPlayer {
         pump()
     }
 
+    /// Synthesizers hand over audio in many small pieces. Playing each as its own buffer
+    /// leaves tiny gaps (it sounds cut), so pieces are merged into ≥ 0.3 s buffers first.
+    private var pending: WAV?
+    private static let minLocalSeconds = 0.3
+
     func enqueue(_ wav: WAV) {
-        guard !muted else { return }
-        local.append(.audio(wav))
+        guard !muted, wav.frameCount > 0 else { return }
+        if var p = pending, p.sampleRate == wav.sampleRate, p.channels.count == wav.channels.count {
+            for c in p.channels.indices { p.channels[c].append(contentsOf: wav.channels[c]) }
+            pending = p
+        } else {
+            flush()
+            pending = wav
+        }
+        // Start speaking quickly; once audio is flowing, use bigger buffers.
+        let threshold = isPlaying ? Self.minLocalSeconds : 0.15
+        if let p = pending, Double(p.frameCount) / p.sampleRate >= threshold { flush() }
+    }
+
+    /// Plays whatever is merged so far (end of a sentence).
+    func flush() {
+        guard let p = pending else { return }
+        pending = nil
+        local.append(.audio(p))
         pump()
     }
 
     func enqueueEnd() {
         guard !muted else { return }
+        flush()
         local.append(.end)
         pump()
     }
 
     /// Stops the voice now and forgets what was queued.
     func stop() {
+        pending = nil
         local.removeAll()
         queue.flush()
         downloading.values.forEach { $0.cancel() }
@@ -87,7 +110,8 @@ final class ReplyPlayer {
         prefetch()
         guard !held else { return }
         let wasPlaying = audio.scheduled > 0
-        while audio.scheduled < Self.lookahead, !local.isEmpty {
+        // Local audio is already in memory: hand all of it to the engine so it plays seamlessly.
+        while !local.isEmpty {
             switch local.removeFirst() {
             case .end: reachedEnd = true
             case .audio(let wav):

@@ -45,7 +45,8 @@ final class AudioIO {
             }
         }
         if playerFormat != format {
-            guard scheduled == 0 else { return } // never happens mid-reply with a single server
+            guard scheduled == 0 else { log("dropped audio: format changed mid-reply"); return }
+            log("player format: \(Int(format.sampleRate)) Hz, \(format.channelCount) ch")
             playerFormat = format
             engine.disconnectNodeOutput(player)
             engine.connect(player, to: engine.mainMixerNode, format: format)

@@ -123,7 +123,8 @@ extension WAV {
 // MARK: - Streaming HTTP (ElevenLabs, OpenAI)
 
 /// Both services stream raw 24 kHz 16-bit PCM; pieces are handed on every ~150 ms of audio.
-private func streamPCM(_ request: URLRequest, emit: @escaping @Sendable (WAV) async -> Void) async throws {
+private func streamPCM(_ request: URLRequest, sampleRate: Double = 24_000,
+                       emit: @escaping @Sendable (WAV) async -> Void) async throws {
     let (bytes, response) = try await URLSession.shared.bytes(for: request)
     let status = (response as? HTTPURLResponse)?.statusCode ?? 0
     guard status == 200 else {
@@ -131,7 +132,7 @@ private func streamPCM(_ request: URLRequest, emit: @escaping @Sendable (WAV) as
         for try await line in bytes.lines { body += line; if body.count > 300 { break } }
         throw VoiceError.http(status, body)
     }
-    let pieceBytes = 24_000 * 2 * 15 / 100
+    let pieceBytes = Int(sampleRate) * 2 * 15 / 100
     var buffer: [UInt8] = []
     buffer.reserveCapacity(pieceBytes)
     var first = true
@@ -139,12 +140,12 @@ private func streamPCM(_ request: URLRequest, emit: @escaping @Sendable (WAV) as
         buffer.append(byte)
         // The first piece is smaller so speech starts as early as possible.
         if buffer.count >= (first ? pieceBytes / 2 : pieceBytes) {
-            await emit(WAV(pcm16: buffer, sampleRate: 24_000))
+            await emit(WAV(pcm16: buffer, sampleRate: sampleRate))
             buffer.removeAll(keepingCapacity: true)
             first = false
         }
     }
-    if buffer.count >= 2 { await emit(WAV(pcm16: Array(buffer.prefix(buffer.count & ~1)), sampleRate: 24_000)) }
+    if buffer.count >= 2 { await emit(WAV(pcm16: Array(buffer.prefix(buffer.count & ~1)), sampleRate: sampleRate)) }
 }
 
 struct ElevenLabsSynthesizer: Synthesizer {
@@ -157,16 +158,29 @@ struct ElevenLabsSynthesizer: Synthesizer {
 
     func synthesize(_ text: String, emit: @escaping @Sendable (WAV) async -> Void) async throws {
         guard !apiKey.isEmpty else { throw VoiceError.missingKey("ElevenLabs") }
+        // 44.1 kHz sounds noticeably better; plans that don't include it get 24 kHz.
+        let rate = Self.hd.value ? 44_100 : 24_000
+        do {
+            try await stream(text, rate: rate, emit: emit)
+        } catch VoiceError.http(let code, _) where rate == 44_100 && (code == 403 || code == 422 || code == 400) {
+            Self.hd.value = false
+            try await stream(text, rate: 24_000, emit: emit)
+        }
+    }
+
+    private static let hd = Flag(true)
+
+    private func stream(_ text: String, rate: Int, emit: @escaping @Sendable (WAV) async -> Void) async throws {
         let voice = voiceID.isEmpty ? Self.defaultVoice : voiceID
         var request = URLRequest(url: URL(string:
-            "https://api.elevenlabs.io/v1/text-to-speech/\(voice)/stream?output_format=pcm_24000&optimize_streaming_latency=3")!)
+            "https://api.elevenlabs.io/v1/text-to-speech/\(voice)/stream?output_format=pcm_\(rate)&optimize_streaming_latency=3")!)
         request.httpMethod = "POST"
         request.setValue(apiKey, forHTTPHeaderField: "xi-api-key")
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.httpBody = try JSONSerialization.data(withJSONObject: [
             "text": text, "model_id": model, "language_code": String(language.prefix(2)),
         ])
-        try await streamPCM(request, emit: emit)
+        try await streamPCM(request, sampleRate: Double(rate), emit: emit)
     }
 
     static func voices(apiKey: String) async throws -> [VoiceOption] {
@@ -199,5 +213,15 @@ struct OpenAISynthesizer: Synthesizer {
             "model": model, "voice": voice.isEmpty ? "coral" : voice, "input": text, "response_format": "pcm",
         ])
         try await streamPCM(request, emit: emit)
+    }
+}
+
+final class Flag: @unchecked Sendable {
+    private let lock = NSLock()
+    private var _value: Bool
+    init(_ v: Bool) { _value = v }
+    var value: Bool {
+        get { lock.withLock { _value } }
+        set { lock.withLock { _value = newValue } }
     }
 }

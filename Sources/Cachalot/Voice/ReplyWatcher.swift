@@ -88,6 +88,7 @@ final class ReplyWatcher {
                     try await synth.synthesize(sentence) { wav in
                         await MainActor.run { if !Task.isCancelled { self.player.enqueue(wav) } }
                     }
+                    if !Task.isCancelled { self.player.flush() }
                 } catch {
                     self.log("voice: \(error.localizedDescription)")
                     self.onError?(error.localizedDescription)
