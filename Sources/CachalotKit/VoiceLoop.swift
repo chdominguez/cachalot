@@ -145,6 +145,7 @@ public final class VoiceLoop: ObservableObject {
             return
         }
         let micWasOn = audio.micOn
+        peakLevel = -160
         listening = true
         liveTranscript = ""
         endpointer = Endpointer(config: mode == .pushToTalk ? .pushToTalk : Endpointer.Config(), startTime: Self.now)
@@ -165,7 +166,7 @@ public final class VoiceLoop: ObservableObject {
             self.mic.detach()
             let raw = await self.transcriber.finish()
             let text = NameCorrector.correct(raw, names: self.names)
-            self.log("heard: \(text)")
+            self.log("heard: \(text) (peak mic level \(Int(self.peakLevel)) dB)")
             self.updateMic()
             self.dispatch(.transcript(text))
         }
@@ -194,8 +195,11 @@ public final class VoiceLoop: ObservableObject {
         audio.setMic(wanted, echoCancellation: aec, sink: wanted ? sink : nil)
     }
 
+    private var peakLevel: Float = -160
+
     private func micLevel(_ value: Float, at t: TimeInterval) {
         level = value
+        if listening { peakLevel = max(peakLevel, value) }
         if listening, var e = endpointer {
             let decision = e.process(levelDB: value, at: t)
             endpointer = e

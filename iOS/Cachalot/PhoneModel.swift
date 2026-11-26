@@ -50,7 +50,12 @@ final class PhoneModel: ObservableObject {
            let creds = try? JSONDecoder().decode(OrcaRuntimeClient.Credentials.self, from: data) {
             use(creds)
         }
-        Task { await loop.prepareSpeech(localeID: localeID) }
+        Task {
+            let granted = await AVAudioApplication.requestRecordPermission()
+            Log.write("microphone permission: \(granted ? "granted" : "DENIED")")
+            if !granted { connectionError = "Allow the microphone in Settings → Cachalot" }
+            await loop.prepareSpeech(localeID: localeID)
+        }
     }
 
     var voiceProvider: VoiceProviderKind {

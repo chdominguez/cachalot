@@ -201,6 +201,7 @@ final class LegacyEngine: RecognitionEngine {
     private var request: SFSpeechAudioBufferRecognitionRequest?
     private var task: SFSpeechRecognitionTask?
     private var text = ""
+    private var fed: FrameCounter?
     private var gotFinal = false
     private var finalWaiter: CheckedContinuation<Void, Never>?
 
@@ -229,11 +230,15 @@ final class LegacyEngine: RecognitionEngine {
         text = ""
         gotFinal = false
         self.request = request
+        let counter = FrameCounter()
+        fed = counter
         task = recognizer.recognitionTask(with: request) { [weak self] result, error in
             let transcript = result?.bestTranscription.formattedString
             let isFinal = result?.isFinal ?? false
+            let errorText = error.map { e -> String in let n = e as NSError; return "\(n.domain) \(n.code): \(n.localizedDescription)" }
             Task { @MainActor in
                 guard let self else { return }
+                if let errorText { self.log("recognizer error: \(errorText)") }
                 if let transcript { self.text = transcript; self.onText?(transcript) }
                 if isFinal || error != nil {
                     self.gotFinal = true
@@ -241,12 +246,16 @@ final class LegacyEngine: RecognitionEngine {
                 }
             }
         }
-        return { buffer in request.append(buffer) }
+        return { buffer in
+            counter.add(Int(buffer.frameLength))
+            request.append(buffer)
+        }
     }
 
     func finish() async -> String {
         guard let request else { return text }
         request.endAudio()
+        log("transcriber: fed \(fed?.value ?? 0) frames")
         if !gotFinal {
             _ = await withTimeout(seconds: 3) {
                 await withCheckedContinuation { (cont: CheckedContinuation<Void, Never>) in

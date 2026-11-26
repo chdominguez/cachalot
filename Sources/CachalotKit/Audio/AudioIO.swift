@@ -118,6 +118,7 @@ public final class AudioIO {
             log("no microphone input available")
             return
         }
+        log("mic input: \(Int(format.sampleRate)) Hz, \(format.channelCount) ch")
         input.installTap(onBus: 0, bufferSize: 1024, format: format) { buffer, time in
             sink?(buffer, time)
         }
