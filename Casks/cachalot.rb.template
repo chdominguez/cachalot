@@ -1,0 +1,26 @@
+cask "cachalot" do
+  version "__VERSION__"
+  sha256 "__SHA256__"
+
+  url "https://github.com/chdominguez/cachalot/releases/download/v#{version}/Cachalot-#{version}.zip"
+  name "Cachalot"
+  desc "Talk to your Orca agents from the menu bar"
+  homepage "https://github.com/chdominguez/cachalot"
+
+  depends_on macos: ">= :tahoe"
+  depends_on arch: :arm64
+
+  app "Cachalot.app"
+
+  uninstall quit: "com.chdominguez.Cachalot"
+
+  zap trash: [
+    "~/Library/Logs/Cachalot.log",
+    "~/Library/Preferences/com.chdominguez.Cachalot.plist",
+  ]
+
+  caveats <<~EOS
+    Cachalot is not notarized yet. If macOS refuses to open it, right-click it in
+    Applications and choose Open, or reinstall with --no-quarantine.
+  EOS
+end
