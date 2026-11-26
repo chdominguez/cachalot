@@ -15,7 +15,7 @@ if [ -z "$TEAM" ]; then
   exit 1
 fi
 
-DEVICE="${DEVICE:-$(xcrun devicectl list devices 2>/dev/null | awk '/available|connected/ && /iPhone/ {print $3; exit}')}"
+DEVICE="${DEVICE:-$(xcrun devicectl list devices 2>/dev/null | grep -E 'available|connected' | grep -v simulated | grep -oE '[0-9A-F]{8}-[0-9A-F]{16}' | head -1)}"
 [ -n "$DEVICE" ] || { echo "Connect your iPhone (USB or same Wi-Fi) and unlock it." >&2; exit 1; }
 
 xcodegen generate -q
