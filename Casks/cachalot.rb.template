@@ -20,7 +20,7 @@ cask "cachalot" do
   ]
 
   caveats <<~EOS
-    Cachalot is not notarized yet. If macOS refuses to open it, right-click it in
-    Applications and choose Open, or reinstall with --no-quarantine.
+    Cachalot is not notarized yet. If macOS says it can't verify the app, run:
+      xattr -dr com.apple.quarantine /Applications/Cachalot.app
   EOS
 end

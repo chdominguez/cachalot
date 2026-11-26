@@ -28,7 +28,8 @@ Sperm whales (*cachalotes*) talk to each other in clicks that carry for kilometr
 brew install --cask chdominguez/tap/cachalot
 ```
 
-Cachalot isn't notarized yet. If macOS refuses to open it, right-click it in Applications → Open, or install with `--no-quarantine`.
+Cachalot isn't notarized yet. If macOS says it can't verify the app, run
+`xattr -dr com.apple.quarantine /Applications/Cachalot.app` once (or allow it under System Settings → Privacy & Security).
 
 ### From source
 
