@@ -24,6 +24,12 @@ let package = Package(
             swiftSettings: [.swiftLanguageMode(.v5)],
             linkerSettings: [.linkedFramework("Carbon")]
         ),
+        // Development: exercises the direct Orca connection from the terminal.
+        .executableTarget(
+            name: "cachalot-probe",
+            dependencies: ["CachalotCore", "CachalotKit"],
+            swiftSettings: [.swiftLanguageMode(.v5)]
+        ),
         .testTarget(name: "CachalotCoreTests", dependencies: ["CachalotCore"]),
     ]
 )
