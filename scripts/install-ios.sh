@@ -7,7 +7,8 @@ set -euo pipefail
 cd "$(dirname "$0")/../iOS"
 export DEVELOPER_DIR="${DEVELOPER_DIR:-/Applications/Xcode.app/Contents/Developer}"
 
-TEAM="${TEAM:-$(security find-identity -v -p codesigning | grep -oE '"Apple Development: [^"]+\(([A-Z0-9]{10})\)"' | head -1 | grep -oE '\([A-Z0-9]{10}\)' | tr -d '()' || true)}"
+# The team ID is the OU of the Apple Development certificate Xcode created for you.
+TEAM="${TEAM:-$(security find-certificate -c "Apple Development" -p 2>/dev/null | openssl x509 -noout -subject 2>/dev/null | grep -oE 'OU ?= ?[A-Z0-9]{10}' | grep -oE '[A-Z0-9]{10}$' | head -1 || true)}"
 if [ -z "$TEAM" ]; then
   echo "No Apple Development certificate found. Open Xcode → Settings → Accounts, sign in, then run again" >&2
   echo "(or pass TEAM=<your team id>)." >&2
@@ -18,7 +19,7 @@ DEVICE="${DEVICE:-$(xcrun devicectl list devices 2>/dev/null | awk '/available|c
 [ -n "$DEVICE" ] || { echo "Connect your iPhone (USB or same Wi-Fi) and unlock it." >&2; exit 1; }
 
 xcodegen generate -q
-xcodebuild -project CachalotPhone.xcodeproj -scheme Cachalot -configuration Release \
+xcodebuild -project CachalotPhone.xcodeproj -scheme CachalotPhone -configuration Release \
   -destination "id=$DEVICE" -derivedDataPath ../.build/ios-device \
   -allowProvisioningUpdates CACHALOT_TEAM="$TEAM" build | grep -E "error:|BUILD" || true
 APP=../.build/ios-device/Build/Products/Release-iphoneos/Cachalot.app

@@ -3,7 +3,7 @@ import PackageDescription
 
 let package = Package(
     name: "Cachalot",
-    platforms: [.macOS(.v26), .iOS(.v26)],
+    platforms: [.macOS(.v26), .iOS(.v18)],
     products: [
         .executable(name: "Cachalot", targets: ["Cachalot"]),
         .library(name: "CachalotCore", targets: ["CachalotCore"]),

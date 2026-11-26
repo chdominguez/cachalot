@@ -1,7 +1,6 @@
 import AVFAudio
 import Foundation
 import CachalotCore
-import Speech
 
 /// Runs on the audio thread: measures the level, converts mic audio to the recognizer's
 /// format, and either streams it to the recognizer or keeps the last moments in a preroll
@@ -12,7 +11,7 @@ public final class MicPipeline: @unchecked Sendable {
     private var target: AVAudioFormat?
     private var converter: AVAudioConverter?
     private var converterInput: AVAudioFormat?
-    private var sink: AsyncStream<AnalyzerInput>.Continuation?
+    private var sink: Transcriber.AudioSink?
     private var preroll: [AVAudioPCMBuffer] = []
     private var prerollFrames: AVAudioFrameCount = 0
     private let prerollSeconds: Double = 0.8
@@ -24,11 +23,11 @@ public final class MicPipeline: @unchecked Sendable {
     }
 
     /// Starts streaming to the recognizer, optionally beginning with the preroll.
-    public func attach(_ continuation: AsyncStream<AnalyzerInput>.Continuation, includePreroll: Bool) {
+    public func attach(_ sink: @escaping Transcriber.AudioSink, includePreroll: Bool) {
         lock.withLock {
-            if includePreroll { preroll.forEach { continuation.yield(AnalyzerInput(buffer: $0)) } }
+            if includePreroll { preroll.forEach { sink($0) } }
             preroll.removeAll(); prerollFrames = 0
-            sink = continuation
+            self.sink = sink
         }
     }
 
@@ -45,7 +44,7 @@ public final class MicPipeline: @unchecked Sendable {
         lock.lock(); defer { lock.unlock() }
         guard let converted = convert(buffer) else { return }
         if let sink {
-            sink.yield(AnalyzerInput(buffer: converted))
+            sink(converted)
         } else {
             preroll.append(converted)
             prerollFrames += converted.frameLength

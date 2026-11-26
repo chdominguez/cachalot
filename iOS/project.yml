@@ -2,12 +2,12 @@ name: CachalotPhone
 options:
   bundleIdPrefix: com.chdominguez
   deploymentTarget:
-    iOS: "26.0"
+    iOS: "18.0"
 packages:
   Cachalot:
     path: ..
 targets:
-  Cachalot:
+  CachalotPhone:
     type: application
     platform: iOS
     sources: [Cachalot]
