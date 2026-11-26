@@ -19,6 +19,8 @@ public final class ReplyWatcher {
     public var synthesizer: (any Synthesizer)?
     public var log: (String) -> Void = { print($0) }
     public var onError: ((String) -> Void)?
+    /// The text of each new reply, as written (for showing on screen).
+    public var onReply: ((String) -> Void)?
     /// Poll faster right after the person spoke.
     public var eager = false
 
@@ -60,6 +62,7 @@ public final class ReplyWatcher {
         let wasWorking = turnWorking
         turnWorking = transcript.state == "working"
         for reply in fresh {
+            onReply?(reply)
             let pieces = SpeechText.sentences(SpeechText.clean(reply))
             log("reply: \(pieces.count) sentence(s)")
             pendingText.append(contentsOf: pieces)

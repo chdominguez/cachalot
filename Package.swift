@@ -6,6 +6,7 @@ let package = Package(
     platforms: [.macOS(.v26), .iOS(.v26)],
     products: [
         .executable(name: "Cachalot", targets: ["Cachalot"]),
+        .library(name: "CachalotCore", targets: ["CachalotCore"]),
         .library(name: "CachalotKit", targets: ["CachalotKit"]),
     ],
     targets: [

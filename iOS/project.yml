@@ -1,0 +1,44 @@
+name: CachalotPhone
+options:
+  bundleIdPrefix: com.chdominguez
+  deploymentTarget:
+    iOS: "26.0"
+packages:
+  Cachalot:
+    path: ..
+targets:
+  Cachalot:
+    type: application
+    platform: iOS
+    sources: [Cachalot]
+    dependencies:
+      - package: Cachalot
+        product: CachalotKit
+      - package: Cachalot
+        product: CachalotCore
+    info:
+      path: Cachalot/Info.plist
+      properties:
+        CFBundleDisplayName: Cachalot
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        UIBackgroundModes: [audio]
+        NSMicrophoneUsageDescription: Cachalot listens while you talk to your Orca agents. Speech is transcribed on this iPhone.
+        NSSpeechRecognitionUsageDescription: Cachalot turns what you say into text on this iPhone to send it to your Orca agents.
+        NSCameraUsageDescription: Scan the QR code from `orca pair` to connect to your Orca server.
+        NSLocalNetworkUsageDescription: Cachalot connects to your Orca server on your network or tailnet.
+        NSAppTransportSecurity:
+          NSAllowsArbitraryLoads: true
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.chdominguez.cachalot
+        PRODUCT_NAME: Cachalot
+        MARKETING_VERSION: 0.1.0
+        CURRENT_PROJECT_VERSION: 1
+        TARGETED_DEVICE_FAMILY: "1"
+        SWIFT_VERSION: "5.0"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        CODE_SIGN_STYLE: Automatic
+        DEVELOPMENT_TEAM: $(CACHALOT_TEAM)

@@ -1,10 +1,11 @@
 // Draws Cachalot's app icon: a sperm whale (cachalote) speaking, with sound waves from its head.
-// Usage: swift scripts/make-icon.swift <out.png>   (1024×1024)
+// Usage: swift scripts/make-icon.swift <out.png> [--full]   (1024×1024; --full = iOS, full-bleed square)
 import AppKit
 import CoreGraphics
 
 let size = 1024
 let out = CommandLine.arguments.count > 1 ? CommandLine.arguments[1] : "icon_1024.png"
+let fullBleed = CommandLine.arguments.contains("--full")
 let space = CGColorSpace(name: CGColorSpace.sRGB)!
 let ctx = CGContext(data: nil, width: size, height: size, bitsPerComponent: 8, bytesPerRow: 0,
                     space: space, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
@@ -15,12 +16,15 @@ func rgb(_ hex: UInt32, _ a: CGFloat = 1) -> CGColor {
 }
 
 // Background: macOS icon grid (824 pt square, continuous corners) with a deep-sea gradient.
-let tile = CGRect(x: 100, y: 100, width: 824, height: 824)
-let tilePath = CGPath(roundedRect: tile, cornerWidth: 185, cornerHeight: 185, transform: nil)
-ctx.saveGState()
-ctx.setShadow(offset: CGSize(width: 0, height: -12), blur: 28, color: rgb(0x000000, 0.35))
-ctx.addPath(tilePath); ctx.setFillColor(rgb(0x0B2545)); ctx.fillPath()
-ctx.restoreGState()
+let tile = fullBleed ? CGRect(x: 0, y: 0, width: 1024, height: 1024) : CGRect(x: 100, y: 100, width: 824, height: 824)
+let tilePath = fullBleed ? CGPath(rect: tile, transform: nil)
+    : CGPath(roundedRect: tile, cornerWidth: 185, cornerHeight: 185, transform: nil)
+if !fullBleed {
+    ctx.saveGState()
+    ctx.setShadow(offset: CGSize(width: 0, height: -12), blur: 28, color: rgb(0x000000, 0.35))
+    ctx.addPath(tilePath); ctx.setFillColor(rgb(0x0B2545)); ctx.fillPath()
+    ctx.restoreGState()
+}
 ctx.saveGState()
 ctx.addPath(tilePath); ctx.clip()
 let sea = CGGradient(colorsSpace: space, colors: [rgb(0x2E86C1), rgb(0x134074), rgb(0x0B2545)] as CFArray,
@@ -37,7 +41,7 @@ for (x, y, r) in [(250.0, 760.0, 14.0), (285.0, 812.0, 9.0), (232.0, 846.0, 6.0)
 }
 
 // Whale and waves are drawn in a 0.85 scale around the centre to sit inside the tile.
-ctx.translateBy(x: 512, y: 512); ctx.scaleBy(x: 0.86, y: 0.86); ctx.translateBy(x: -496, y: -505)
+ctx.translateBy(x: 512, y: 512); ctx.scaleBy(x: fullBleed ? 1.0 : 0.86, y: fullBleed ? 1.0 : 0.86); ctx.translateBy(x: -496, y: -505)
 
 // Body: the sperm whale's huge square head on the right, tapering to the tail on the left.
 let body = CGMutablePath()

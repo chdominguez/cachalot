@@ -5,8 +5,13 @@ import os
 public enum Log {
     private static let logger = Logger(subsystem: "com.chdominguez.Cachalot", category: "app")
     private static let queue = DispatchQueue(label: "Cachalot.log")
-    private static let url = FileManager.default.homeDirectoryForCurrentUser
-        .appending(path: "Library/Logs/Cachalot.log")
+    private static let url: URL = {
+        #if os(macOS)
+        FileManager.default.homeDirectoryForCurrentUser.appending(path: "Library/Logs/Cachalot.log")
+        #else
+        URL.libraryDirectory.appending(path: "Logs/Cachalot.log")
+        #endif
+    }()
     private static let formatter: DateFormatter = {
         let f = DateFormatter(); f.dateFormat = "HH:mm:ss.SSS"; return f
     }()
@@ -18,6 +23,7 @@ public enum Log {
             if let h = try? FileHandle(forWritingTo: url) {
                 h.seekToEndOfFile(); h.write(Data(line.utf8)); try? h.close()
             } else {
+                try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
                 try? Data(line.utf8).write(to: url)
             }
         }
