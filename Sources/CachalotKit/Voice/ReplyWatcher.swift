@@ -6,54 +6,53 @@ import Foundation
 /// Replies are cleaned for speech and split into sentences; the first sentence is sent to the
 /// synthesizer as soon as it's known, and the following ones are synthesized while it plays.
 @MainActor
-final class ReplyWatcher {
-    private let cli: OrcaCLI
+public final class ReplyWatcher {
+    /// Reads a chat's recent transcript (the Orca CLI on the Mac, the server API on iOS).
+    public typealias ReadTranscript = @MainActor (_ chatID: String) async throws -> Orca.Transcript
+    private let read: ReadTranscript
     private let player: ReplyPlayer
     private var tracker = ReplyTracker()
     private var task: Task<Void, Never>?
     private var speaking: Task<Void, Never>?
     private var pendingText: [String] = []
     private var turnWorking = false
-    var synthesizer: (any Synthesizer)?
-    var log: (String) -> Void = { print($0) }
-    var onError: ((String) -> Void)?
+    public var synthesizer: (any Synthesizer)?
+    public var log: (String) -> Void = { print($0) }
+    public var onError: ((String) -> Void)?
     /// Poll faster right after the person spoke.
-    var eager = false
+    public var eager = false
 
-    init(cli: OrcaCLI, player: ReplyPlayer) {
-        self.cli = cli
+    public init(player: ReplyPlayer, read: @escaping ReadTranscript) {
+        self.read = read
         self.player = player
     }
 
-    func start(chatID: String, environment: String) {
+    public func start(chatID: String) {
         stop()
         tracker.reset()
         task = Task { [weak self] in
             while !Task.isCancelled {
                 guard let self else { return }
-                await self.poll(chatID: chatID, environment: environment)
+                await self.poll(chatID: chatID)
                 let busy = self.eager || self.turnWorking
                 try? await Task.sleep(for: .milliseconds(busy ? 700 : 2500))
             }
         }
     }
 
-    func stop() {
+    public func stop() {
         task?.cancel(); task = nil
         cancelSpeech()
     }
 
     /// Barge-in or mute: drop what was going to be said.
-    func cancelSpeech() {
+    public func cancelSpeech() {
         speaking?.cancel(); speaking = nil
         pendingText.removeAll()
     }
 
-    private func poll(chatID: String, environment: String) async {
-        guard let transcript = try? await cli.json(
-            ["agent", "read", "orca_session_id:\(chatID)", "--environment", environment, "--limit", "30"],
-            as: Orca.Transcript.self, timeout: 10)
-        else { return }
+    private func poll(chatID: String) async {
+        guard let transcript = try? await read(chatID) else { return }
         let entries = transcript.entries
             .filter { $0.kind == "message" }
             .map { ReplyTracker.Entry(role: $0.role ?? "", text: $0.text ?? "") }

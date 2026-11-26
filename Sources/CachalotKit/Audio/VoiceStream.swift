@@ -3,16 +3,17 @@ import CachalotCore
 
 /// Follows the voice server's `/events` Server-Sent Events stream and reconnects with backoff.
 @MainActor
-final class VoiceStream {
-    enum Signal {
+public final class VoiceStream {
+    public enum Signal {
         case connected
         case disconnected
         case chunk(Int)
         case end
     }
 
-    var onSignal: ((Signal) -> Void)?
-    var log: (String) -> Void = { print($0) }
+    public init() {}
+    public var onSignal: ((Signal) -> Void)?
+    public var log: (String) -> Void = { print($0) }
     private var task: Task<Void, Never>?
 
     private static let session: URLSession = {
@@ -24,7 +25,7 @@ final class VoiceStream {
         return URLSession(configuration: config)
     }()
 
-    func start(baseURL: URL) {
+    public func start(baseURL: URL) {
         stop()
         task = Task { [weak self] in
             var delay: Double = 1
@@ -41,7 +42,7 @@ final class VoiceStream {
         }
     }
 
-    func stop() {
+    public func stop() {
         task?.cancel()
         task = nil
     }

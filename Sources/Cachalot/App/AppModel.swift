@@ -1,6 +1,7 @@
 import AppKit
 import AVFAudio
 import CachalotCore
+import CachalotKit
 import SwiftUI
 
 /// Wires the pure `Conversation` state machine to audio, speech, the voice server and Orca.
@@ -75,7 +76,11 @@ final class AppModel: ObservableObject {
         }
 
         if let cli {
-            let w = ReplyWatcher(cli: cli, player: player)
+            let w = ReplyWatcher(player: player) { [weak self] chatID in
+                try await cli.json(["agent", "read", "orca_session_id:\(chatID)",
+                                    "--environment", self?.environmentID ?? "", "--limit", "30"],
+                                   as: Orca.Transcript.self, timeout: 10)
+            }
             w.log = log
             w.onError = { [weak self] in self?.report("Voice: \($0)") }
             watcher = w
@@ -264,7 +269,7 @@ final class AppModel: ObservableObject {
             let chats = try await cli.json(["bot", "chats", "--bot", botName, "--environment", environmentID],
                                            as: Orca.BotChats.self).chats
             guard let chat = Orca.pickChat(chats, preferredTitle: chatTitle) else { throw OrcaChatSender.Failure.chatNotFound(botName) }
-            watcher.start(chatID: chat.id, environment: environmentID)
+            watcher.start(chatID: chat.id)
             Log.write("following \(botName)/\(chat.title) with \(voiceProvider.title)")
             dispatch(.connectionChanged(true))
         } catch {

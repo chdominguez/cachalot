@@ -6,7 +6,7 @@ import CachalotCore
 /// Chunks are downloaded ahead of time, a few in parallel, and the next one is scheduled on
 /// the player before the current one ends.
 @MainActor
-final class ReplyPlayer {
+public final class ReplyPlayer {
     private let audio: AudioIO
     private var queue = ChunkQueue()
     private var ready: [Int: WAV] = [:]
@@ -19,29 +19,29 @@ final class ReplyPlayer {
     private var baseURL: URL?
 
     /// While held (the person is talking), queued audio waits.
-    var held = false { didSet { if !held { pump() } } }
-    var muted = false
-    var onStarted: (() -> Void)?
-    var onDrained: ((_ replyComplete: Bool) -> Void)?
-    var log: (String) -> Void = { print($0) }
+    public var held = false { didSet { if !held { pump() } } }
+    public var muted = false
+    public var onStarted: (() -> Void)?
+    public var onDrained: ((_ replyComplete: Bool) -> Void)?
+    public var log: (String) -> Void = { print($0) }
 
     private static let prefetch = 3
     private static let lookahead = 3 // server chunks scheduled on the engine at once
 
-    init(audio: AudioIO) {
+    public init(audio: AudioIO) {
         self.audio = audio
         audio.onBufferFinished = { [weak self] in self?.pump() }
     }
 
-    var isPlaying: Bool { audio.scheduled > 0 }
+    public var isPlaying: Bool { audio.scheduled > 0 }
 
-    func setServer(_ url: URL) {
+    public func setServer(_ url: URL) {
         baseURL = url
         stop()
         queue.reset()
     }
 
-    func receive(chunk id: Int) {
+    public func receive(chunk id: Int) {
         guard !muted else { return }
         if queue.receive(chunk: id) == .acceptedAfterRestart {
             log("voice server restarted")
@@ -50,7 +50,7 @@ final class ReplyPlayer {
         pump()
     }
 
-    func receiveEnd() {
+    public func receiveEnd() {
         guard !muted else { return }
         queue.receiveEnd()
         pump()
@@ -61,7 +61,7 @@ final class ReplyPlayer {
     private var pending: WAV?
     private static let minLocalSeconds = 0.3
 
-    func enqueue(_ wav: WAV) {
+    public func enqueue(_ wav: WAV) {
         guard !muted, wav.frameCount > 0 else { return }
         if var p = pending, p.sampleRate == wav.sampleRate, p.channels.count == wav.channels.count {
             for c in p.channels.indices { p.channels[c].append(contentsOf: wav.channels[c]) }
@@ -76,14 +76,14 @@ final class ReplyPlayer {
     }
 
     /// Plays whatever is merged so far (end of a sentence).
-    func flush() {
+    public func flush() {
         guard let p = pending else { return }
         pending = nil
         local.append(.audio(p))
         pump()
     }
 
-    func enqueueEnd() {
+    public func enqueueEnd() {
         guard !muted else { return }
         flush()
         local.append(.end)
@@ -91,7 +91,7 @@ final class ReplyPlayer {
     }
 
     /// Stops the voice now and forgets what was queued.
-    func stop() {
+    public func stop() {
         pending = nil
         local.removeAll()
         queue.flush()

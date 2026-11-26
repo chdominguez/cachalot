@@ -1,6 +1,7 @@
 import AppKit
 import ApplicationServices
 import CachalotCore
+import CachalotKit
 
 /// Posts a message into a bot's chat in the Orca desktop app, as the person, through the
 /// Accessibility API.

@@ -1,5 +1,6 @@
 import Foundation
 import CachalotCore
+import CachalotKit
 
 /// Runs the `orca` command-line tool that ships with the Orca desktop app.
 struct OrcaCLI: Sendable {

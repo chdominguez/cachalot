@@ -6,7 +6,8 @@ import Speech
 /// Runs on the audio thread: measures the level, converts mic audio to the recognizer's
 /// format, and either streams it to the recognizer or keeps the last moments in a preroll
 /// buffer, so the first syllables of a barge-in aren't lost.
-final class MicPipeline: @unchecked Sendable {
+public final class MicPipeline: @unchecked Sendable {
+    public init() {}
     private let lock = NSLock()
     private var target: AVAudioFormat?
     private var converter: AVAudioConverter?
@@ -16,14 +17,14 @@ final class MicPipeline: @unchecked Sendable {
     private var prerollFrames: AVAudioFrameCount = 0
     private let prerollSeconds: Double = 0.8
     /// Level in dBFS and host time in seconds, delivered on the main queue.
-    var onLevel: (@Sendable (Float, TimeInterval) -> Void)?
+    public var onLevel: (@Sendable (Float, TimeInterval) -> Void)?
 
-    func setTargetFormat(_ format: AVAudioFormat?) {
+    public func setTargetFormat(_ format: AVAudioFormat?) {
         lock.withLock { target = format; converter = nil; preroll.removeAll(); prerollFrames = 0 }
     }
 
     /// Starts streaming to the recognizer, optionally beginning with the preroll.
-    func attach(_ continuation: AsyncStream<AnalyzerInput>.Continuation, includePreroll: Bool) {
+    public func attach(_ continuation: AsyncStream<AnalyzerInput>.Continuation, includePreroll: Bool) {
         lock.withLock {
             if includePreroll { preroll.forEach { continuation.yield(AnalyzerInput(buffer: $0)) } }
             preroll.removeAll(); prerollFrames = 0
@@ -31,11 +32,11 @@ final class MicPipeline: @unchecked Sendable {
         }
     }
 
-    func detach() {
+    public func detach() {
         lock.withLock { sink = nil }
     }
 
-    func process(_ buffer: AVAudioPCMBuffer, _ time: AVAudioTime) {
+    public func process(_ buffer: AVAudioPCMBuffer, _ time: AVAudioTime) {
         guard let channel = buffer.floatChannelData?[0] else { return }
         let level = Endpointer.levelDB(UnsafeBufferPointer(start: channel, count: Int(buffer.frameLength)))
         let seconds = AVAudioTime.seconds(forHostTime: time.hostTime)

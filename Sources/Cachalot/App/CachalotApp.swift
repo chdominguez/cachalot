@@ -1,5 +1,6 @@
 import AppKit
 import CachalotCore
+import CachalotKit
 import SwiftUI
 
 @main

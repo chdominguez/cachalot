@@ -2,10 +2,10 @@ import Foundation
 import Security
 
 /// API keys live in the login Keychain, never in preferences.
-enum Keychain {
+public enum Keychain {
     private static let service = "com.chdominguez.Cachalot"
 
-    static func get(_ account: String) -> String? {
+    public static func get(_ account: String) -> String? {
         var item: CFTypeRef?
         let query: [String: Any] = [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: service,
                                     kSecAttrAccount as String: account, kSecReturnData as String: true]
@@ -13,7 +13,7 @@ enum Keychain {
         return String(data: data, encoding: .utf8)
     }
 
-    static func set(_ value: String?, for account: String) {
+    public static func set(_ value: String?, for account: String) {
         let query: [String: Any] = [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: service,
                                     kSecAttrAccount as String: account]
         SecItemDelete(query as CFDictionary)

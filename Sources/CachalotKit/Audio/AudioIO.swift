@@ -12,28 +12,28 @@ import CachalotCore
 /// whenever the mic turns on or off. That way the mic (and the orange indicator) is truly
 /// off while idle.
 @MainActor
-final class AudioIO {
+public final class AudioIO {
     /// Receives every mic buffer on the audio thread.
-    typealias MicSink = @Sendable (AVAudioPCMBuffer, AVAudioTime) -> Void
+    public typealias MicSink = @Sendable (AVAudioPCMBuffer, AVAudioTime) -> Void
 
     private var engine = AVAudioEngine()
     private var player = AVAudioPlayerNode()
     private var playerFormat = AVAudioFormat(standardFormatWithSampleRate: 24_000, channels: 1)!
-    private(set) var micOn = false
-    private(set) var echoCancellation = false
-    var log: (String) -> Void = { print($0) }
+    public private(set) var micOn = false
+    public private(set) var echoCancellation = false
+    public var log: (String) -> Void = { print($0) }
 
     /// Buffers scheduled on the player and not yet played back.
-    private(set) var scheduled = 0
+    public private(set) var scheduled = 0
     /// Bumped on every stop, so completions of discarded buffers are ignored.
     private var generation = 0
-    var onBufferFinished: (() -> Void)?
+    public var onBufferFinished: (() -> Void)?
 
-    init() { buildGraph(mic: false, aec: false, sink: nil) }
+    public init() { buildGraph(mic: false, aec: false, sink: nil) }
 
     // MARK: Playback
 
-    func play(_ wav: WAV) {
+    public func play(_ wav: WAV) {
         guard let format = AVAudioFormat(standardFormatWithSampleRate: wav.sampleRate,
                                          channels: AVAudioChannelCount(max(1, wav.channels.count))),
               let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: AVAudioFrameCount(wav.frameCount))
@@ -64,7 +64,7 @@ final class AudioIO {
         if !player.isPlaying { player.play() }
     }
 
-    func stopPlayback() {
+    public func stopPlayback() {
         generation += 1
         scheduled = 0
         player.stop()
@@ -74,7 +74,7 @@ final class AudioIO {
 
     /// Turns the mic on or off. Rebuilding the graph interrupts playback, so the caller
     /// does it when nothing is playing, or after stopping playback.
-    func setMic(_ on: Bool, echoCancellation wantAEC: Bool, sink: MicSink?) {
+    public func setMic(_ on: Bool, echoCancellation wantAEC: Bool, sink: MicSink?) {
         if on == micOn && (!on || wantAEC == echoCancellation) {
             if on { installTap(sink) } // same config, new consumer
             return

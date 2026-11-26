@@ -1,5 +1,6 @@
 import AppKit
 import CachalotCore
+import CachalotKit
 
 /// The menu bar icon: the same sperm whale as the app icon, as a template image, with a small
 /// mark on the right for each state.

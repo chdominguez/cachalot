@@ -1,5 +1,6 @@
 import AppKit
 import CachalotCore
+import CachalotKit
 
 /// Short sounds so the person knows what happened without looking.
 enum Earcons {

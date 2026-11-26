@@ -3,17 +3,24 @@ import PackageDescription
 
 let package = Package(
     name: "Cachalot",
-    platforms: [.macOS(.v26)],
+    platforms: [.macOS(.v26), .iOS(.v26)],
     products: [
         .executable(name: "Cachalot", targets: ["Cachalot"]),
+        .library(name: "CachalotKit", targets: ["CachalotKit"]),
     ],
     targets: [
-        // Pure, platform-light logic. Everything here is unit tested.
+        // Pure logic: parsing, turn-taking, text cleanup. Everything here is unit tested.
         .target(name: "CachalotCore"),
-        // The menu bar app: audio, speech, hotkey, Orca integration, UI.
+        // Shared by the Mac and iPhone apps: audio engine, speech recognition, voices.
+        .target(
+            name: "CachalotKit",
+            dependencies: ["CachalotCore"],
+            swiftSettings: [.swiftLanguageMode(.v5)]
+        ),
+        // The macOS menu bar app: hotkey, Accessibility, Orca CLI, UI.
         .executableTarget(
             name: "Cachalot",
-            dependencies: ["CachalotCore"],
+            dependencies: ["CachalotCore", "CachalotKit"],
             swiftSettings: [.swiftLanguageMode(.v5)],
             linkerSettings: [.linkedFramework("Carbon")]
         ),

@@ -3,16 +3,16 @@ import CachalotCore
 import Foundation
 
 /// Where the assistant's voice comes from.
-enum VoiceProviderKind: String, CaseIterable, Identifiable {
+public enum VoiceProviderKind: String, CaseIterable, Identifiable {
     /// The Linux voice server's `/events` stream (Coordi only).
     case server
     case apple
     case elevenLabs
     case openAI
 
-    var id: String { rawValue }
+    public var id: String { rawValue }
 
-    var title: String {
+    public var title: String {
         switch self {
         case .server: "Orca voice server"
         case .apple: "Apple (on device)"
@@ -21,22 +21,22 @@ enum VoiceProviderKind: String, CaseIterable, Identifiable {
         }
     }
 
-    var needsKey: Bool { self == .elevenLabs || self == .openAI }
+    public var needsKey: Bool { self == .elevenLabs || self == .openAI }
 }
 
-struct VoiceOption: Identifiable, Hashable {
-    var id: String
-    var name: String
+public struct VoiceOption: Identifiable, Hashable {
+    public var id: String
+    public var name: String
 }
 
 /// Turns text into audio, delivered in pieces as soon as each is ready (streaming).
-protocol Synthesizer: Sendable {
+public protocol Synthesizer: Sendable {
     func synthesize(_ text: String, emit: @escaping @Sendable (WAV) async -> Void) async throws
 }
 
-enum VoiceError: LocalizedError {
+public enum VoiceError: LocalizedError {
     case missingKey(String), http(Int, String)
-    var errorDescription: String? {
+    public var errorDescription: String? {
         switch self {
         case .missingKey(let p): "Add your \(p) API key in Settings"
         case .http(let code, let body): "Voice service error \(code): \(body.prefix(160))"
@@ -46,14 +46,19 @@ enum VoiceError: LocalizedError {
 
 // MARK: - Apple
 
-struct AppleSynthesizer: Synthesizer {
-    var voiceID: String?
-    var language: String
-    var rate: Float = AVSpeechUtteranceDefaultSpeechRate
+public struct AppleSynthesizer: Synthesizer {
+    public var voiceID: String?
+    public var language: String
+    public var rate: Float = AVSpeechUtteranceDefaultSpeechRate
+
+    public init(voiceID: String?, language: String) {
+        self.voiceID = voiceID
+        self.language = language
+    }
 
     /// The most natural installed voice: premium/Siri over enhanced over compact, exact region first.
     /// (The system default is often a compact voice that sounds robotic.)
-    static func bestVoice(language: String) -> AVSpeechSynthesisVoice? {
+    public static func bestVoice(language: String) -> AVSpeechSynthesisVoice? {
         let prefix = String(language.prefix(2))
         let wanted = language.replacingOccurrences(of: "_", with: "-")
         func score(_ v: AVSpeechSynthesisVoice) -> Int {
@@ -67,7 +72,7 @@ struct AppleSynthesizer: Synthesizer {
             ?? AVSpeechSynthesisVoice(language: language)
     }
 
-    static func voices(language: String) -> [VoiceOption] {
+    public static func voices(language: String) -> [VoiceOption] {
         let prefix = String(language.prefix(2))
         return AVSpeechSynthesisVoice.speechVoices()
             .filter { $0.language.hasPrefix(prefix) && !$0.identifier.contains("eloquence") }
@@ -78,7 +83,7 @@ struct AppleSynthesizer: Synthesizer {
             }
     }
 
-    func synthesize(_ text: String, emit: @escaping @Sendable (WAV) async -> Void) async throws {
+    public func synthesize(_ text: String, emit: @escaping @Sendable (WAV) async -> Void) async throws {
         let utterance = AVSpeechUtterance(string: text)
         utterance.voice = voiceID.flatMap(AVSpeechSynthesisVoice.init(identifier:)) ?? Self.bestVoice(language: language)
         utterance.rate = rate
@@ -97,7 +102,7 @@ struct AppleSynthesizer: Synthesizer {
 }
 
 extension WAV {
-    init(_ pcm: AVAudioPCMBuffer) {
+    public init(_ pcm: AVAudioPCMBuffer) {
         let n = Int(pcm.frameLength)
         var channels: [[Float]] = []
         if let f = pcm.floatChannelData {
@@ -111,7 +116,7 @@ extension WAV {
     }
 
     /// 16-bit little-endian mono PCM.
-    init(pcm16 bytes: [UInt8], sampleRate: Double) {
+    public init(pcm16 bytes: [UInt8], sampleRate: Double) {
         var samples = [Float](repeating: 0, count: bytes.count / 2)
         for i in 0..<samples.count {
             samples[i] = Float(Int16(bitPattern: UInt16(bytes[2 * i]) | UInt16(bytes[2 * i + 1]) << 8)) / 32768
@@ -148,15 +153,21 @@ private func streamPCM(_ request: URLRequest, sampleRate: Double = 24_000,
     if buffer.count >= 2 { await emit(WAV(pcm16: Array(buffer.prefix(buffer.count & ~1)), sampleRate: sampleRate)) }
 }
 
-struct ElevenLabsSynthesizer: Synthesizer {
-    var apiKey: String
-    var voiceID: String
-    var model = "eleven_flash_v2_5"
-    var language: String
+public struct ElevenLabsSynthesizer: Synthesizer {
+    public var apiKey: String
+    public var voiceID: String
+    public var model = "eleven_flash_v2_5"
+    public var language: String
 
-    static let defaultVoice = "21m00Tcm4TlvDq8ikWAM" // Rachel; multilingual with Flash v2.5
+    public init(apiKey: String, voiceID: String, language: String) {
+        self.apiKey = apiKey
+        self.voiceID = voiceID
+        self.language = language
+    }
 
-    func synthesize(_ text: String, emit: @escaping @Sendable (WAV) async -> Void) async throws {
+    public static let defaultVoice = "21m00Tcm4TlvDq8ikWAM" // Rachel; multilingual with Flash v2.5
+
+    public func synthesize(_ text: String, emit: @escaping @Sendable (WAV) async -> Void) async throws {
         guard !apiKey.isEmpty else { throw VoiceError.missingKey("ElevenLabs") }
         // 44.1 kHz sounds noticeably better; plans that don't include it get 24 kHz.
         let rate = Self.hd.value ? 44_100 : 24_000
@@ -183,7 +194,7 @@ struct ElevenLabsSynthesizer: Synthesizer {
         try await streamPCM(request, sampleRate: Double(rate), emit: emit)
     }
 
-    static func voices(apiKey: String) async throws -> [VoiceOption] {
+    public static func voices(apiKey: String) async throws -> [VoiceOption] {
         var request = URLRequest(url: URL(string: "https://api.elevenlabs.io/v1/voices")!)
         request.setValue(apiKey, forHTTPHeaderField: "xi-api-key")
         let (data, response) = try await URLSession.shared.data(for: request)
@@ -195,15 +206,20 @@ struct ElevenLabsSynthesizer: Synthesizer {
     }
 }
 
-struct OpenAISynthesizer: Synthesizer {
-    var apiKey: String
-    var voice: String
-    var model = "gpt-4o-mini-tts"
+public struct OpenAISynthesizer: Synthesizer {
+    public var apiKey: String
+    public var voice: String
+    public var model = "gpt-4o-mini-tts"
 
-    static let voices = ["alloy", "ash", "ballad", "coral", "echo", "fable", "nova", "onyx", "sage", "shimmer", "verse"]
+    public init(apiKey: String, voice: String) {
+        self.apiKey = apiKey
+        self.voice = voice
+    }
+
+    public static let voices = ["alloy", "ash", "ballad", "coral", "echo", "fable", "nova", "onyx", "sage", "shimmer", "verse"]
         .map { VoiceOption(id: $0, name: $0.capitalized) }
 
-    func synthesize(_ text: String, emit: @escaping @Sendable (WAV) async -> Void) async throws {
+    public func synthesize(_ text: String, emit: @escaping @Sendable (WAV) async -> Void) async throws {
         guard !apiKey.isEmpty else { throw VoiceError.missingKey("OpenAI") }
         var request = URLRequest(url: URL(string: "https://api.openai.com/v1/audio/speech")!)
         request.httpMethod = "POST"
@@ -216,11 +232,11 @@ struct OpenAISynthesizer: Synthesizer {
     }
 }
 
-final class Flag: @unchecked Sendable {
+public final class Flag: @unchecked Sendable {
     private let lock = NSLock()
     private var _value: Bool
-    init(_ v: Bool) { _value = v }
-    var value: Bool {
+    public init(_ v: Bool) { _value = v }
+    public var value: Bool {
         get { lock.withLock { _value } }
         set { lock.withLock { _value = newValue } }
     }

@@ -5,11 +5,11 @@ import Speech
 /// On-device streaming speech recognition with SpeechAnalyzer/SpeechTranscriber.
 /// Audio never leaves the Mac.
 @MainActor
-final class Transcriber {
-    enum Failure: LocalizedError {
+public final class Transcriber {
+    public enum Failure: LocalizedError {
         case unsupportedLocale(String), notAuthorized
 
-        var errorDescription: String? {
+        public var errorDescription: String? {
             switch self {
             case .unsupportedLocale(let id): "Speech recognition doesn't support \(id)"
             case .notAuthorized: "Allow Speech Recognition for Cachalot"
@@ -17,24 +17,25 @@ final class Transcriber {
         }
     }
 
-    private(set) var locale: Locale?
+    public init() {}
+    public private(set) var locale: Locale?
     private var transcriber: SpeechTranscriber?
-    private(set) var analyzerFormat: AVAudioFormat?
+    public private(set) var analyzerFormat: AVAudioFormat?
     private var analyzer: SpeechAnalyzer?
     private var input: AsyncStream<AnalyzerInput>.Continuation?
     private var resultsTask: Task<Void, Never>?
     private var finalized = ""
     private var volatile = ""
-    var contextualStrings: [String] = []
-    var log: (String) -> Void = { print($0) }
+    public var contextualStrings: [String] = []
+    public var log: (String) -> Void = { print($0) }
 
     /// Called with the running transcript whenever it changes.
-    var onText: ((String) -> Void)?
+    public var onText: ((String) -> Void)?
 
-    var text: String { (finalized + volatile).trimmingCharacters(in: .whitespacesAndNewlines) }
+    public var text: String { (finalized + volatile).trimmingCharacters(in: .whitespacesAndNewlines) }
 
     /// Resolves the locale and makes sure the on-device model is installed.
-    func prepare(localeID: String, progress: @escaping (String?) -> Void) async throws {
+    public func prepare(localeID: String, progress: @escaping (String?) -> Void) async throws {
         // SpeechAnalyzer runs on device; a denied legacy permission is logged, not fatal.
         if !(await Self.authorize()) { log("speech recognition permission not granted") }
         guard let resolved = await SpeechTranscriber.supportedLocale(equivalentTo: Locale(identifier: localeID)) else {
@@ -57,7 +58,7 @@ final class Transcriber {
     /// Starts a new utterance and returns the sink for converted audio right away.
     /// The analyzer may wait for its first audio before `start` returns, so it starts in the
     /// background: awaiting it before feeding audio would deadlock.
-    func begin() async -> AsyncStream<AnalyzerInput>.Continuation? {
+    public func begin() async -> AsyncStream<AnalyzerInput>.Continuation? {
         await cancel()
         guard let locale else { return nil }
         let module = makeModule(locale)
@@ -101,7 +102,7 @@ final class Transcriber {
     }
 
     /// Ends the utterance and returns the final transcript. Never takes more than a few seconds.
-    func finish() async -> String {
+    public func finish() async -> String {
         input?.finish()
         input = nil
         let analyzer = self.analyzer
@@ -121,7 +122,7 @@ final class Transcriber {
         return result
     }
 
-    func cancel() async {
+    public func cancel() async {
         input?.finish()
         input = nil
         resultsTask?.cancel(); resultsTask = nil
@@ -152,7 +153,7 @@ final class Transcriber {
 
 /// Runs `work`, giving up after `seconds`. Returns false on timeout (the work keeps running detached).
 @MainActor
-func withTimeout(seconds: Double, _ work: @escaping @MainActor () async -> Void) async -> Bool {
+public func withTimeout(seconds: Double, _ work: @escaping @MainActor () async -> Void) async -> Bool {
     await withCheckedContinuation { (cont: CheckedContinuation<Bool, Never>) in
         let gate = OnceGate()
         Task { @MainActor in
@@ -166,8 +167,8 @@ func withTimeout(seconds: Double, _ work: @escaping @MainActor () async -> Void)
     }
 }
 
-final class OnceGate: @unchecked Sendable {
+public final class OnceGate: @unchecked Sendable {
     private let lock = NSLock()
     private var claimed = false
-    func claim() -> Bool { lock.withLock { defer { claimed = true }; return !claimed } }
+    public func claim() -> Bool { lock.withLock { defer { claimed = true }; return !claimed } }
 }
