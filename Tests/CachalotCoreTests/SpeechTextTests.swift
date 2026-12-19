@@ -22,7 +22,7 @@ struct SpeechTextTests {
     }
 
     @Test func shortFirstSentenceStillStartsQuickly() {
-        #expect(SpeechText.sentences("Hola, Christian. Te cuento lo que he encontrado hoy en el repositorio.").first == "Hola, Christian.")
+        #expect(SpeechText.sentences("Hola, Alex. Te cuento lo que he encontrado hoy en el repositorio.").first == "Hola, Alex.")
     }
 
     @Test func textWithoutPunctuationIsOnePiece() {
