@@ -31,6 +31,6 @@ let package = Package(
             dependencies: ["CachalotCore", "CachalotKit"],
             swiftSettings: [.swiftLanguageMode(.v5)]
         ),
-        .testTarget(name: "CachalotCoreTests", dependencies: ["CachalotCore"]),
+        .testTarget(name: "CachalotCoreTests", dependencies: ["CachalotCore"], resources: [.copy("Fixtures")]),
     ]
 )

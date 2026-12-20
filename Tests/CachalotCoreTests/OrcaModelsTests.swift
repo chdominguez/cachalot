@@ -38,8 +38,8 @@ struct OrcaModelsTests {
     }
 
     @Test func sameMessageIgnoresWhitespace() {
-        #expect(Orca.sameMessage("hola  que\ntal ", "hola que tal"))
-        #expect(!Orca.sameMessage("hola", "adiós"))
+        #expect(Orca.sameMessage(EsFixture.string("orca_models", "spaced"), EsFixture.string("orca_models", "plain")))
+        #expect(!Orca.sameMessage(EsFixture.string("orca_models", "hello"), EsFixture.string("orca_models", "goodbye")))
     }
 
     @Test func voiceURLDerivedFromServerHost() {
