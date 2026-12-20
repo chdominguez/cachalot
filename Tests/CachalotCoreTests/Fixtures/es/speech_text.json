@@ -1,0 +1,21 @@
+{
+ "code_block_md": "Aquí lo tienes:\n\n```swift\nlet x = 1\n```\n\nMira https://example.com/a?b=1 para más.",
+ "code_block_clean": "Aquí lo tienes: Mira para más.",
+ "link_md": "Abre [el informe](http://x/y) y ejecuta `npm test`.",
+ "link_clean": "Abre el informe y ejecuta npm test.",
+ "markup_md": "## Estado\n- **Hecho**: la PR\n- Falta *revisar*\n\n| a | b |\n|---|---|\n| 1 | 2 |",
+ "markup_clean": "Estado. Hecho: la PR. Falta revisar.",
+ "sentences_in": "Vale. He terminado la primera parte del trabajo. Ahora sigo con la segunda. Sí.",
+ "sentences_out": [
+  "Vale. He terminado la primera parte del trabajo.",
+  "Ahora sigo con la segunda. Sí."
+ ],
+ "short_first_in": "Hola, Alex. Te cuento lo que he encontrado hoy en el repositorio.",
+ "short_first_out": "Hola, Alex.",
+ "no_punctuation": "sin puntos al final",
+ "greeting": "hola",
+ "reply_first": "buenas",
+ "reply_progress": "mirando",
+ "reply_done": "hecho",
+ "reply_done_stop": "Hecho."
+}

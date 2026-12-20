@@ -1,18 +1,20 @@
 import Testing
 @testable import CachalotCore
 
+private func fx(_ key: String) -> String { EsFixture.string("name_corrector", key) }
+
 struct NameCorrectorTests {
     @Test func fixesMisheardName() {
-        #expect(NameCorrector.correct("Hola Gordi, qué tal?", names: ["Coordi"]) == "Hola Coordi, qué tal?")
-        #expect(NameCorrector.correct("hola cordi", names: ["Coordi"]) == "hola Coordi")
+        #expect(NameCorrector.correct(fx("misheard_in"), names: ["Coordi"]) == fx("misheard_out"))
+        #expect(NameCorrector.correct(fx("lower_in"), names: ["Coordi"]) == fx("lower_out"))
     }
 
     @Test func leavesOrdinaryWordsAlone() {
-        let s = "Coordina con el equipo, gordo, y abre la PR"
-        #expect(NameCorrector.correct(s, names: ["Coordi"]) == "Coordina con el equipo, gordo, y abre la PR")
+        let s = fx("ordinary")
+        #expect(NameCorrector.correct(s, names: ["Coordi"]) == s)
     }
 
     @Test func shortNamesAreNotFuzzed() {
-        #expect(NameCorrector.correct("una orza", names: ["Orca"]) == "una orza")
+        #expect(NameCorrector.correct(fx("short_name"), names: ["Orca"]) == fx("short_name"))
     }
 }

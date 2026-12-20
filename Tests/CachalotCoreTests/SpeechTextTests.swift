@@ -1,32 +1,32 @@
 import Testing
 @testable import CachalotCore
 
+private func fx(_ key: String) -> String { EsFixture.string("speech_text", key) }
+
 struct SpeechTextTests {
     @Test func dropsCodeBlocksAndURLs() {
-        let md = "Aquí lo tienes:\n\n```swift\nlet x = 1\n```\n\nMira https://example.com/a?b=1 para más."
-        #expect(SpeechText.clean(md) == "Aquí lo tienes: Mira para más.")
+        #expect(SpeechText.clean(fx("code_block_md")) == fx("code_block_clean"))
     }
 
     @Test func keepsLinkLabelsAndInlineCode() {
-        #expect(SpeechText.clean("Abre [el informe](http://x/y) y ejecuta `npm test`.") == "Abre el informe y ejecuta npm test.")
+        #expect(SpeechText.clean(fx("link_md")) == fx("link_clean"))
     }
 
     @Test func stripsMarkdownMarkupAndTables() {
-        let md = "## Estado\n- **Hecho**: la PR\n- Falta *revisar*\n\n| a | b |\n|---|---|\n| 1 | 2 |"
-        #expect(SpeechText.clean(md) == "Estado. Hecho: la PR. Falta revisar.")
+        #expect(SpeechText.clean(fx("markup_md")) == fx("markup_clean"))
     }
 
     @Test func splitsIntoSentencesMergingShortOnes() {
-        let s = SpeechText.sentences("Vale. He terminado la primera parte del trabajo. Ahora sigo con la segunda. Sí.")
-        #expect(s == ["Vale. He terminado la primera parte del trabajo.", "Ahora sigo con la segunda. Sí."])
+        let s = SpeechText.sentences(fx("sentences_in"))
+        #expect(s == EsFixture.strings("speech_text", "sentences_out"))
     }
 
     @Test func shortFirstSentenceStillStartsQuickly() {
-        #expect(SpeechText.sentences("Hola, Alex. Te cuento lo que he encontrado hoy en el repositorio.").first == "Hola, Alex.")
+        #expect(SpeechText.sentences(fx("short_first_in")).first == fx("short_first_out"))
     }
 
     @Test func textWithoutPunctuationIsOnePiece() {
-        #expect(SpeechText.sentences("sin puntos al final") == ["sin puntos al final"])
+        #expect(SpeechText.sentences(fx("no_punctuation")) == [fx("no_punctuation")])
     }
 }
 
@@ -35,23 +35,23 @@ struct ReplyTrackerTests {
 
     @Test func firstReadOnlyRecordsHistory() {
         var t = ReplyTracker()
-        #expect(t.newReplies(in: [E(role: "user", text: "hola"), E(role: "assistant", text: "buenas")]).isEmpty)
+        #expect(t.newReplies(in: [E(role: "user", text: fx("greeting")), E(role: "assistant", text: fx("reply_first"))]).isEmpty)
     }
 
     @Test func reportsNewAssistantMessagesInOrder() {
         var t = ReplyTracker()
         _ = t.newReplies(in: [E(role: "user", text: "a"), E(role: "assistant", text: "1")])
         let new = t.newReplies(in: [E(role: "user", text: "a"), E(role: "assistant", text: "1"),
-                                    E(role: "user", text: "b"), E(role: "assistant", text: "mirando"),
-                                    E(role: "tool", text: ""), E(role: "assistant", text: "hecho")])
-        #expect(new == ["mirando", "hecho"])
+                                    E(role: "user", text: "b"), E(role: "assistant", text: fx("reply_progress")),
+                                    E(role: "tool", text: ""), E(role: "assistant", text: fx("reply_done"))])
+        #expect(new == [fx("reply_progress"), fx("reply_done")])
     }
 
     @Test func sameTextInADifferentTurnIsSpokenAgain() {
         var t = ReplyTracker()
-        _ = t.newReplies(in: [E(role: "user", text: "a"), E(role: "assistant", text: "Hecho.")])
-        #expect(t.newReplies(in: [E(role: "user", text: "a"), E(role: "assistant", text: "Hecho."),
-                                  E(role: "user", text: "b"), E(role: "assistant", text: "Hecho.")]) == ["Hecho."])
+        _ = t.newReplies(in: [E(role: "user", text: "a"), E(role: "assistant", text: fx("reply_done_stop"))])
+        #expect(t.newReplies(in: [E(role: "user", text: "a"), E(role: "assistant", text: fx("reply_done_stop")),
+                                  E(role: "user", text: "b"), E(role: "assistant", text: fx("reply_done_stop"))]) == [fx("reply_done_stop")])
     }
 
     @Test func windowSlidingDoesNotRepeat() {
